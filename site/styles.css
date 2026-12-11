@@ -456,6 +456,8 @@ a {
   color: var(--text);
   overflow-x: auto;
   white-space: nowrap;
+  min-width: 0;
+  flex: 1;
 }
 
 .copy-btn {
@@ -538,7 +540,7 @@ a {
 /* Feature Categories Grid */
 .category-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1.5rem;
 }
 
@@ -547,6 +549,7 @@ a {
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   padding: 1.75rem;
+  min-width: 0;
 }
 
 .category-card h3 {
@@ -601,7 +604,7 @@ a {
 /* Installation Section */
 .install-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1.25rem;
 }
 
@@ -613,6 +616,7 @@ a {
   display: flex;
   flex-direction: column;
   gap: 0.875rem;
+  min-width: 0;
 }
 
 .install-method-header {
@@ -652,6 +656,8 @@ a {
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   padding: 0.65rem 0.75rem;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .code-block code {
@@ -659,6 +665,8 @@ a {
   color: var(--text);
   overflow-x: auto;
   white-space: nowrap;
+  min-width: 0;
+  flex: 1;
 }
 
 .install-doc-link {
@@ -679,7 +687,7 @@ a {
 /* Keyboard Shortcuts Section */
 .shortcuts-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1.5rem;
 }
 
@@ -687,7 +695,8 @@ a {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  overflow: hidden;
+  overflow-x: auto;
+  min-width: 0;
 }
 
 .shortcut-group-title {
