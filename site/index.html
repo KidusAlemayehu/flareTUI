@@ -3,273 +3,462 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>flareTUI — The Terminal UI for Cloudflare</title>
-  <meta name="description" content="Fast, offline-first, production-grade Terminal User Interface for Cloudflare. Manage DNS, Workers, Pages, D1 SQL, Live Tail, Security WAF, and Zero Trust Tunnels directly from your terminal.">
-  <meta name="theme-color" content="#F38020">
-  
+  <title>flareTUI — Cloudflare Management, Native to Your Terminal</title>
+  <meta name="description" content="A Rust-powered, keyboard-driven Terminal User Interface for managing Cloudflare DNS, Workers, Pages, D1, KV, R2, Live Tail, WAF, Registrar, and Zero Trust Tunnels.">
+  <meta name="theme-color" content="#0b0d10">
+
   <!-- Open Graph / Social Sharing -->
   <meta property="og:type" content="website">
-  <meta property="og:title" content="flareTUI — Terminal UI for Cloudflare">
-  <meta property="og:description" content="Fast, offline-first, keyboard-centric terminal UI for Cloudflare edge infrastructure.">
-  <meta property="og:image" content="assets/preview.png">
+  <meta property="og:url" content="https://flaretui.iamkidus.et/">
+  <meta property="og:title" content="flareTUI — Cloudflare Management, Native to Your Terminal">
+  <meta property="og:description" content="Keyboard-centric Terminal User Interface for Cloudflare edge infrastructure, backed by local SQLite caching and async Tokio networking.">
+  <meta property="og:image" content="https://flaretui.iamkidus.et/assets/preview.png">
   <meta name="twitter:card" content="summary_large_image">
 
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ea7317' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='3' width='20' height='18' rx='3' fill='%230b0d10'/%3E%3Cpolyline points='7 9 11 12 7 15'/%3E%3Cline x1='13' y1='15' x2='17' y2='15'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="styles.css">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>☁️</text></svg>">
+  <script src="theme.js"></script>
 </head>
 <body>
+  <a href="#main-content" class="skip-link">Skip to content</a>
 
-  <!-- Sticky Navigation Header -->
-  <header>
+  <header class="site-header">
     <div class="container nav">
-      <a href="#" class="logo">
-        ☁️ <span>flare</span>TUI
+      <a href="#overview" class="logo" aria-label="flareTUI home">
+        <span class="logo-mark" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="4 17 10 11 4 5"></polyline>
+            <line x1="12" y1="19" x2="20" y2="19"></line>
+          </svg>
+        </span>
+        <span><span class="logo-accent">flare</span>TUI</span>
       </a>
-      <div class="nav-links">
+
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="#overview">Overview</a>
         <a href="#features">Features</a>
-        <a href="#install">Install</a>
+        <a href="#install">Installation</a>
+        <a href="docs.html">Documentation</a>
         <a href="#shortcuts">Shortcuts</a>
-        <a href="https://github.com/KidusAlemayehu/flareTUI/tree/main/docs" target="_blank">Documentation</a>
-        <a href="https://github.com/KidusAlemayehu/flareTUI" class="btn-github" target="_blank">
-          <svg height="18" width="18" viewBox="0 0 16 16" fill="currentColor">
+      </nav>
+
+      <div class="nav-actions">
+        <button id="theme-toggle" class="icon-btn" type="button" aria-label="Switch theme">
+          <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="display:none">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2"></path>
+            <path d="M12 20v2"></path>
+            <path d="m4.93 4.93 1.41 1.41"></path>
+            <path d="m17.66 17.66 1.41 1.41"></path>
+            <path d="M2 12h2"></path>
+            <path d="M20 12h2"></path>
+            <path d="m6.34 17.66-1.41 1.41"></path>
+            <path d="m19.07 4.93-1.41 1.41"></path>
+          </svg>
+          <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="display:none">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+          </svg>
+        </button>
+
+        <a href="https://github.com/KidusAlemayehu/flareTUI" class="btn-github" target="_blank" rel="noopener noreferrer">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
             <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/>
           </svg>
-          GitHub
+          <span>GitHub</span>
         </a>
+
+        <button id="mobile-menu-toggle" class="icon-btn mobile-menu-btn" type="button" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobile-nav">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" y1="6" x2="20" y2="6"></line>
+            <line x1="4" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="18" x2="20" y2="18"></line>
+          </svg>
+        </button>
       </div>
     </div>
+
+    <nav id="mobile-nav" class="mobile-nav" aria-label="Mobile navigation">
+      <a href="#overview">Overview</a>
+      <a href="#features">Features</a>
+      <a href="#install">Installation</a>
+      <a href="docs.html">Documentation</a>
+      <a href="#shortcuts">Shortcuts</a>
+    </nav>
   </header>
 
-  <!-- Hero Section -->
-  <main>
-    <section class="hero container">
-      <div class="hero-badge">
-        🚀 Rust-Powered • Sub-Millisecond SQLite Cache • Zero Bloat
+  <main id="main-content">
+    <!-- Hero Section -->
+    <section id="overview" class="hero container">
+      <div class="hero-inner">
+        <div class="hero-meta">
+          <span class="hero-meta-dot" aria-hidden="true"></span>
+          <span>v0.9.0 &middot; Rust &middot; Ratatui &middot; SQLite</span>
+        </div>
+
+        <h1>Cloudflare Management,<br><span>Native to Your Terminal</span></h1>
+
+        <p class="hero-subtitle">
+          flareTUI is a keyboard-driven Terminal User Interface for Cloudflare infrastructure.
+          Inspect and manage DNS, Workers, Pages, D1, KV, R2, Live Tail, WAF, Registrar, and Zero Trust Tunnels without browser context switching, backed by a local SQLite cache for immediate startup.
+        </p>
+
+        <div class="hero-cta-row">
+          <a href="#install" class="btn-primary">Install flareTUI</a>
+          <a href="docs.html" class="btn-secondary">Read Documentation</a>
+        </div>
+
+        <!-- Quick Install Widget -->
+        <div class="quick-install">
+          <div class="install-tabs" role="tablist" aria-label="Installation methods">
+            <button class="tab-btn active" role="tab" aria-selected="true" aria-controls="tab-cargo" id="btn-tab-cargo" type="button" onclick="switchInstallTab('cargo', this)">Cargo</button>
+            <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-curl" id="btn-tab-curl" type="button" onclick="switchInstallTab('curl', this)">Installer Script</button>
+            <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-build" id="btn-tab-build" type="button" onclick="switchInstallTab('build', this)">From Source</button>
+          </div>
+
+          <div id="tab-cargo" class="tab-content active" role="tabpanel" aria-labelledby="btn-tab-cargo">
+            <code>cargo install flare-tui</code>
+            <button class="copy-btn" type="button" onclick="copyText('cargo install flare-tui', this)">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+              <span class="copy-label">Copy</span>
+            </button>
+          </div>
+
+          <div id="tab-curl" class="tab-content" role="tabpanel" aria-labelledby="btn-tab-curl">
+            <code>curl -sSL https://flaretui.iamkidus.et/install.sh | bash</code>
+            <button class="copy-btn" type="button" onclick="copyText('curl -sSL https://flaretui.iamkidus.et/install.sh | bash', this)">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+              <span class="copy-label">Copy</span>
+            </button>
+          </div>
+
+          <div id="tab-build" class="tab-content" role="tabpanel" aria-labelledby="btn-tab-build">
+            <code>git clone https://github.com/KidusAlemayehu/flareTUI &amp;&amp; cd flareTUI &amp;&amp; cargo build --release</code>
+            <button class="copy-btn" type="button" onclick="copyText('git clone https://github.com/KidusAlemayehu/flareTUI && cd flareTUI && cargo build --release', this)">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+              <span class="copy-label">Copy</span>
+            </button>
+          </div>
+        </div>
       </div>
-      <h1>Cloudflare Management,<br><span>Native to your Terminal</span></h1>
-      <p>
-        A fast, keyboard-centric, production-ready Terminal User Interface for Cloudflare.
-        Manage DNS, Workers, Pages, D1 SQL, Live Tail, Security WAF, and Zero Trust Tunnels without browser context-switching.
-      </p>
 
-      <!-- Install Snippet Box -->
-      <div class="install-box" id="install">
-        <div class="install-tabs">
-          <button class="tab-btn active" onclick="switchInstallTab('cargo', this)">Cargo</button>
-          <button class="tab-btn" onclick="switchInstallTab('curl', this)">Curl Installer</button>
-          <button class="tab-btn" onclick="switchInstallTab('build', this)">From Source</button>
-        </div>
+      <!-- Authentic Terminal Preview -->
+      <figure class="preview-frame">
+        <figcaption class="preview-header">
+          <span>flareTUI v0.9.0 &mdash; Zones &amp; DNS View</span>
+          <span>SQLite Local Cache &middot; Cloudflare Live</span>
+        </figcaption>
+        <img src="assets/preview.png" alt="flareTUI running in a terminal showing the Zones and DNS records dual-pane interface" class="preview-img">
+      </figure>
+    </section>
 
-        <div id="tab-cargo" class="tab-content active">
-          <code>cargo install flare-tui</code>
-          <button class="copy-btn" onclick="copySnippet('cargo install flare-tui')">Copy</button>
-        </div>
-
-        <div id="tab-curl" class="tab-content">
-          <code>curl -sSL https://flaretui.pages.dev/install.sh | bash</code>
-          <button class="copy-btn" onclick="copySnippet('curl -sSL https://get.flaretui.dev | bash')">Copy</button>
-        </div>
-
-        <div id="tab-build" class="tab-content">
-          <code>git clone https://github.com/KidusAlemayehu/flareTUI && cd flareTUI && cargo build --release</code>
-          <button class="copy-btn" onclick="copySnippet('git clone https://github.com/KidusAlemayehu/flareTUI && cd flareTUI && cargo build --release')">Copy</button>
-        </div>
+    <!-- Feature Architecture -->
+    <section id="features" class="section container">
+      <div class="section-header">
+        <h2>Capabilities</h2>
+        <p>Eight dedicated views organized around daily infrastructure, edge development, and operational security workflows.</p>
       </div>
 
-      <!-- Real Terminal Preview Screenshot -->
-      <div class="preview-wrapper">
-        <div class="preview-bar">
-          <span class="dot red"></span>
-          <span class="dot yellow"></span>
-          <span class="dot green"></span>
-          <span class="preview-bar-title">flareTUI v0.8.4 — Live Session</span>
+      <div class="category-grid">
+        <div class="category-card">
+          <h3>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="2" y1="12" x2="22" y2="12"></line>
+              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+            </svg>
+            Infrastructure Management
+          </h3>
+          <p class="category-lead">Manage domains, DNS records, and multiple Cloudflare accounts from one interface.</p>
+          <ul class="capability-list">
+            <li><strong>DNS and Zone Management:</strong> Create, edit, and delete records with confirmation prompts, toggle proxy status with <code>p</code>, inspect SSL and Dev Mode settings, and export zones to RFC 1035 BIND format with <code>Shift+E</code>.</li>
+            <li><strong>Domain and Registrar:</strong> View registered domains, WHOIS contact details, DNSSEC status, and toggle transfer lock (<code>l</code>), auto-renewal (<code>a</code>), or WHOIS privacy (<code>p</code>).</li>
+            <li><strong>Multi-Account Profiles:</strong> Switch between personal and organization profiles at runtime via <code>Ctrl+U</code> without restarting the session.</li>
+          </ul>
         </div>
-        <img src="assets/preview.png" alt="flareTUI Live Terminal Interface" class="preview-img">
+
+        <div class="category-card">
+          <h3>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="16 18 22 12 16 6"></polyline>
+              <polyline points="8 6 2 12 8 18"></polyline>
+            </svg>
+            Edge Development
+          </h3>
+          <p class="category-lead">Inspect compute deployments, trigger rollbacks, and query edge storage.</p>
+          <ul class="capability-list">
+            <li><strong>Workers &amp; Bindings:</strong> Review deployed scripts, trigger routes, compatibility flags, and bound resources (D1, KV, R2, Queues, Secrets).</li>
+            <li><strong>Cloudflare Pages:</strong> Track production and preview deployments, inspect build logs (<code>l</code>), and execute confirmed rollbacks (<code>r</code>).</li>
+            <li><strong>D1, KV &amp; R2 Storage:</strong> Run SQL queries with presets and history in the D1 Console, browse and format KV JSON values, and navigate R2 bucket objects.</li>
+          </ul>
+        </div>
+
+        <div class="category-card">
+          <h3>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            </svg>
+            Observability and Security
+          </h3>
+          <p class="category-lead">Stream live Worker telemetry, audit WAF events, and monitor Zero Trust tunnels.</p>
+          <ul class="capability-list">
+            <li><strong>Workers Live Tail:</strong> Stream real-time logs over WebSockets using the <code>trace-v1</code> subprotocol with regex grep (<code>/</code>), pause/resume (<code>Space</code>), and JSON inspection.</li>
+            <li><strong>WAF &amp; Security Analytics:</strong> Filter security events by action, inspect Ray IDs and client metadata, toggle firewall rules, and view threat distribution by ASN and country.</li>
+            <li><strong>Zero Trust Tunnels &amp; WARP:</strong> Inspect Cloudflare Tunnel status and ingress routing rules, and control local <code>warp-cli</code> connectivity (<code>w</code>) and mode (<code>m</code>).</li>
+          </ul>
+        </div>
+
+        <div class="category-card">
+          <h3>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="4" y="4" width="16" height="16" rx="2"></rect>
+              <rect x="9" y="9" width="6" height="6"></rect>
+              <line x1="9" y1="1" x2="9" y2="4"></line>
+              <line x1="15" y1="1" x2="15" y2="4"></line>
+              <line x1="9" y1="20" x2="9" y2="23"></line>
+              <line x1="15" y1="20" x2="15" y2="23"></line>
+            </svg>
+            Architecture and Performance
+          </h3>
+          <p class="category-lead">Engineered in Rust with decoupled async networking and local persistence.</p>
+          <ul class="capability-list">
+            <li><strong>Local SQLite Cache:</strong> Normalized resources persist in <code>~/.cache/flaretui/cache.db</code> so views render immediately on launch while background Tokio tasks revalidate active tabs.</li>
+            <li><strong>Offline Read Access:</strong> Cached zones, DNS records, Workers, Pages, storage metadata, and tunnels remain browsable when disconnected from the Cloudflare API.</li>
+            <li><strong>Keyboard-First UX:</strong> Universal Command Palette (<code>Ctrl+P</code>) powered by <code>nucleo-matcher</code> and responsive modal layouts tested from 60x18 splits to 4K viewports.</li>
+          </ul>
+        </div>
       </div>
     </section>
 
-    <!-- Key Capabilities Grid -->
-    <section class="features-section container" id="features">
-      <div class="section-title">
-        <h2>Built for Edge Engineers & DevOps</h2>
-        <p>Everything you need to orchestrate Cloudflare without leaving your tmux or terminal workflow.</p>
+    <!-- Installation Section -->
+    <section id="install" class="section container">
+      <div class="section-header">
+        <h2>Installation</h2>
+        <p>Available via Cargo, prebuilt release archives for Linux and macOS, or direct source compilation.</p>
       </div>
 
-      <div class="grid">
-        <!-- 1. DNS & Zones -->
-        <div class="card">
-          <div class="card-icon">⚡</div>
-          <h3>Interactive DNS & Zones</h3>
-          <p>Instant orange-cloud proxy toggle with <code>p</code>, inline record editing, search filtering, and standard RFC-compliant BIND zone exports (<code>x</code>).</p>
+      <div class="install-grid">
+        <div class="install-method">
+          <div class="install-method-header">
+            <h3>Cargo (crates.io)</h3>
+            <span class="install-prereq">Rust 1.80+</span>
+          </div>
+          <p>Compiles and installs the <code>flareTUI</code> binary from crates.io into your Cargo bin directory.</p>
+          <div class="code-block">
+            <code>cargo install flare-tui</code>
+            <button class="copy-btn" type="button" onclick="copyText('cargo install flare-tui', this)">
+              <span class="copy-label">Copy</span>
+            </button>
+          </div>
+          <a href="docs.html#installation" class="install-doc-link">Cargo installation guide &rarr;</a>
         </div>
 
-        <!-- 2. Workers -->
-        <div class="card">
-          <div class="card-icon">⚙️</div>
-          <h3>Edge Compute & Bindings</h3>
-          <p>Inspect scripts, routes, compatibility flags, and connected storage bindings (D1, KV, R2, Queues, Secrets) directly from an embedded inspector.</p>
+        <div class="install-method">
+          <div class="install-method-header">
+            <h3>Shell Installer</h3>
+            <span class="install-prereq">Linux / macOS</span>
+          </div>
+          <p>Detects your OS and CPU architecture, downloads the latest GitHub Release archive, and installs to <code>~/.local/bin</code> or <code>/usr/local/bin</code>.</p>
+          <div class="code-block">
+            <code>curl -sSL https://flaretui.iamkidus.et/install.sh | bash</code>
+            <button class="copy-btn" type="button" onclick="copyText('curl -sSL https://flaretui.iamkidus.et/install.sh | bash', this)">
+              <span class="copy-label">Copy</span>
+            </button>
+          </div>
+          <a href="docs.html#installation" class="install-doc-link">Prebuilt binary details &rarr;</a>
         </div>
 
-        <!-- 3. Pages -->
-        <div class="card">
-          <div class="card-icon">📄</div>
-          <h3>Pages & Instant Rollback</h3>
-          <p>Review deployment histories, inspect live build logs, and trigger single-key instant rollbacks with full safety verification.</p>
-        </div>
-
-        <!-- 4. Distributed Storage -->
-        <div class="card">
-          <div class="card-icon">💾</div>
-          <h3>D1 SQL, KV & R2 Storage</h3>
-          <p>Execute SQL queries on edge D1 databases with pagination and presets, browse KV namespaces with pretty JSON formatting, and inspect R2 buckets.</p>
-        </div>
-
-        <!-- 5. Workers Live Tail -->
-        <div class="card">
-          <div class="card-icon">📡</div>
-          <h3>Real-Time Live Tail</h3>
-          <p>Stream worker execution logs over WebSockets with <code>trace-v1</code> protocol. Live regex filter with <code>/</code>, freeze streams with <code>Space</code>, and inspect raw JSON payloads.</p>
-        </div>
-
-        <!-- 6. Security & WAF -->
-        <div class="card">
-          <div class="card-icon">🛡️</div>
-          <h3>WAF & Security Analytics</h3>
-          <p>Inspect incoming security events, mutate firewall rules, shift priority orders, and analyze threat scores and top anomaly vectors by country and ASN.</p>
-        </div>
-
-        <!-- 7. Registrar & Domains -->
-        <div class="card">
-          <div class="card-icon">🌐</div>
-          <h3>Cloudflare Registrar</h3>
-          <p>Manage WHOIS privacy, DNSSEC verification, auto-renewal toggling, and domain transfer locks with live confirmation modals.</p>
-        </div>
-
-        <!-- 8. Zero Trust & WARP -->
-        <div class="card">
-          <div class="card-icon">🔒</div>
-          <h3>Zero Trust Tunnels & WARP</h3>
-          <p>Monitor edge Cloudflare Tunnels and ingress hostname routes. Control local <code>warp-cli</code> (connect, disconnect, mode cycling) right from the TUI.</p>
-        </div>
-
-        <!-- 9. Offline Cache -->
-        <div class="card">
-          <div class="card-icon">📦</div>
-          <h3>Offline-First SQLite Architecture</h3>
-          <p>Cold-boots in milliseconds using an embedded SQLite database (<code>~/.cache/flaretui/cache.db</code>). Fully functional even when disconnected.</p>
+        <div class="install-method">
+          <div class="install-method-header">
+            <h3>Build from Source</h3>
+            <span class="install-prereq">Git + Rust 1.89</span>
+          </div>
+          <p>Clones the repository and builds an LTO-optimized release binary locally.</p>
+          <div class="code-block">
+            <code>git clone https://github.com/KidusAlemayehu/flareTUI &amp;&amp; cd flareTUI &amp;&amp; cargo build --release</code>
+            <button class="copy-btn" type="button" onclick="copyText('git clone https://github.com/KidusAlemayehu/flareTUI && cd flareTUI && cargo build --release', this)">
+              <span class="copy-label">Copy</span>
+            </button>
+          </div>
+          <a href="docs.html#building-from-source" class="install-doc-link">Source build instructions &rarr;</a>
         </div>
       </div>
     </section>
 
-    <!-- Keybindings Cheat Sheet -->
-    <section class="cheatsheet-section container" id="shortcuts">
-      <div class="section-title">
-        <h2>Keyboard-First Navigation</h2>
-        <p>Ergonomic Vim-inspired keybindings for zero-mouse operations.</p>
+    <!-- Keyboard Shortcuts Section -->
+    <section id="shortcuts" class="section container">
+      <div class="section-header">
+        <h2>Keyboard Shortcuts</h2>
+        <p>Consistent Vim-style movement and single-key actions across all eight views. Press <kbd>?</kbd> inside the app for the full overlay.</p>
       </div>
 
-      <div class="table-wrapper">
-        <table>
-          <thead>
-            <tr>
-              <th>Keybinding</th>
-              <th>Action</th>
-              <th>Scope</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><kbd>Ctrl</kbd> + <kbd>P</kbd></td>
-              <td>Open Universal Command Palette (Fuzzy Search & Actions)</td>
-              <td>Global</td>
-            </tr>
-            <tr>
-              <td><kbd>Ctrl</kbd> + <kbd>U</kbd></td>
-              <td>Open Multi-Account Profile Switcher modal</td>
-              <td>Global</td>
-            </tr>
-            <tr>
-              <td><kbd>1</kbd> .. <kbd>8</kbd></td>
-              <td>Direct jump to View (DNS, Workers, Pages, Storage, Tail, WAF, Domains, Tunnels)</td>
-              <td>Global</td>
-            </tr>
-            <tr>
-              <td><kbd>/</kbd></td>
-              <td>Interactive Search Filter / Live Log Grep</td>
-              <td>All Views</td>
-            </tr>
-            <tr>
-              <td><kbd>r</kbd></td>
-              <td>Trigger Fast-Sync / Live API Refresh</td>
-              <td>Global</td>
-            </tr>
-            <tr>
-              <td><kbd>p</kbd></td>
-              <td>Toggle Cloudflare Orange-Cloud Proxy Status</td>
-              <td>Zones & DNS</td>
-            </tr>
-            <tr>
-              <td><kbd>t</kbd></td>
-              <td>Attach Live WebSocket Tail to Selected Worker</td>
-              <td>Workers</td>
-            </tr>
-            <tr>
-              <td><kbd>Space</kbd></td>
-              <td>Pause / Resume Live Streaming Feed</td>
-              <td>Live Tail</td>
-            </tr>
-            <tr>
-              <td><kbd>w</kbd></td>
-              <td>Connect / Disconnect Cloudflare WARP Client Tunnel</td>
-              <td>Tunnels & WARP</td>
-            </tr>
-            <tr>
-              <td><kbd>m</kbd></td>
-              <td>Cycle WARP Operating Mode (WARP &harr; DoH)</td>
-              <td>Tunnels & WARP</td>
-            </tr>
-            <tr>
-              <td><kbd>?</kbd></td>
-              <td>Toggle In-App Help & Cheatsheet Modal</td>
-              <td>Global</td>
-            </tr>
-          </tbody>
-        </table>
+      <div class="shortcuts-grid">
+        <div class="shortcut-group">
+          <div class="shortcut-group-title">Global &amp; Navigation</div>
+          <table class="shortcut-table">
+            <tbody>
+              <tr>
+                <td><kbd>1</kbd> .. <kbd>8</kbd></td>
+                <td>Switch directly to view tab (DNS through Tunnels)</td>
+              </tr>
+              <tr>
+                <td><kbd>Tab</kbd> / <kbd>Shift+Tab</kbd></td>
+                <td>Cycle forward or backward through tabs</td>
+              </tr>
+              <tr>
+                <td><kbd>j</kbd> / <kbd>k</kbd> or <kbd>&uarr;</kbd> / <kbd>&darr;</kbd></td>
+                <td>Move selection in active list or table</td>
+              </tr>
+              <tr>
+                <td><kbd>s</kbd></td>
+                <td>Switch focus between primary and secondary panes</td>
+              </tr>
+              <tr>
+                <td><kbd>r</kbd></td>
+                <td>Force API refresh for active view</td>
+              </tr>
+              <tr>
+                <td><kbd>q</kbd> / <kbd>Ctrl+C</kbd></td>
+                <td>Quit flareTUI</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="shortcut-group">
+          <div class="shortcut-group-title">Search, Palette &amp; Accounts</div>
+          <table class="shortcut-table">
+            <tbody>
+              <tr>
+                <td><kbd>Ctrl+P</kbd></td>
+                <td>Open Universal Command Palette</td>
+              </tr>
+              <tr>
+                <td><kbd>/</kbd></td>
+                <td>Filter active table or grep Live Tail logs</td>
+              </tr>
+              <tr>
+                <td><kbd>Esc</kbd></td>
+                <td>Clear active filter or close modal</td>
+              </tr>
+              <tr>
+                <td><kbd>a</kbd> / <kbd>Ctrl+A</kbd></td>
+                <td>Open Cloudflare authentication modal (OAuth / Token)</td>
+              </tr>
+              <tr>
+                <td><kbd>Ctrl+U</kbd></td>
+                <td>Open multi-account profile switcher</td>
+              </tr>
+              <tr>
+                <td><kbd>Ctrl+L</kbd></td>
+                <td>Log out of active profile</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="shortcut-group">
+          <div class="shortcut-group-title">DNS, Workers, Pages &amp; Storage</div>
+          <table class="shortcut-table">
+            <tbody>
+              <tr>
+                <td><kbd>n</kbd> / <kbd>e</kbd> / <kbd>d</kbd></td>
+                <td>Create, edit, or delete DNS record (with confirmation)</td>
+              </tr>
+              <tr>
+                <td><kbd>p</kbd></td>
+                <td>Toggle Cloudflare proxy on selected DNS record</td>
+              </tr>
+              <tr>
+                <td><kbd>Shift+E</kbd></td>
+                <td>Export active zone to RFC 1035 BIND file</td>
+              </tr>
+              <tr>
+                <td><kbd>t</kbd></td>
+                <td>Attach WebSocket Live Tail to selected Worker</td>
+              </tr>
+              <tr>
+                <td><kbd>Space</kbd> / <kbd>f</kbd> / <kbd>c</kbd></td>
+                <td>Pause/resume, auto-follow, or clear Live Tail buffer</td>
+              </tr>
+              <tr>
+                <td><kbd>r</kbd> / <kbd>l</kbd></td>
+                <td>Rollback deployment or view logs (Pages drawer)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="shortcut-group">
+          <div class="shortcut-group-title">Security, Domains &amp; Tunnels</div>
+          <table class="shortcut-table">
+            <tbody>
+              <tr>
+                <td><kbd>t</kbd> / <kbd>f</kbd></td>
+                <td>Switch Security sub-tab or cycle event action filter</td>
+              </tr>
+              <tr>
+                <td><kbd>p</kbd> / <kbd>+</kbd> / <kbd>-</kbd></td>
+                <td>Toggle WAF rule state or adjust rule priority</td>
+              </tr>
+              <tr>
+                <td><kbd>n</kbd> / <kbd>c</kbd></td>
+                <td>Open Domain Registration &amp; Zone Onboarding modal</td>
+              </tr>
+              <tr>
+                <td><kbd>a</kbd> / <kbd>l</kbd> / <kbd>p</kbd></td>
+                <td>Toggle Domain auto-renew, transfer lock, or WHOIS privacy</td>
+              </tr>
+              <tr>
+                <td><kbd>w</kbd></td>
+                <td>Connect or disconnect local Cloudflare WARP client</td>
+              </tr>
+              <tr>
+                <td><kbd>m</kbd></td>
+                <td>Cycle WARP operating mode (WARP / DoH)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </section>
   </main>
 
-  <!-- Footer -->
-  <footer>
-    <div class="container">
-      <p>
-        flareTUI is licensed under the <a href="https://github.com/KidusAlemayehu/flareTUI/blob/main/LICENSE-MIT" target="_blank">MIT</a> and <a href="https://github.com/KidusAlemayehu/flareTUI/blob/main/LICENSE-APACHE" target="_blank">Apache-2.0</a> licenses.
-      </p>
-      <p style="margin-top: 0.5rem; font-size: 0.85rem; color: var(--text-muted);">
-        Not affiliated with Cloudflare, Inc. Designed and engineered for terminal enthusiasts.
-      </p>
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <strong>flareTUI</strong>
+        <span>Dual-licensed under MIT and Apache-2.0. Not affiliated with Cloudflare, Inc.</span>
+      </div>
+      <nav class="footer-links" aria-label="Footer links">
+        <a href="docs.html">Documentation</a>
+        <a href="#install">Installation</a>
+        <a href="https://crates.io/crates/flare-tui" target="_blank" rel="noopener noreferrer">Crates.io</a>
+        <a href="https://github.com/KidusAlemayehu/flareTUI" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/KidusAlemayehu/flareTUI/blob/main/LICENSE-MIT" target="_blank" rel="noopener noreferrer">License</a>
+      </nav>
     </div>
   </footer>
 
   <script>
     function switchInstallTab(tabName, btn) {
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-      btn.classList.add('active');
-      document.getElementById('tab-' + tabName).classList.add('active');
-    }
-
-    function copySnippet(text) {
-      navigator.clipboard.writeText(text).then(() => {
-        const btn = event.target;
-        const original = btn.innerText;
-        btn.innerText = 'Copied!';
-        btn.style.color = '#3fb950';
-        setTimeout(() => {
-          btn.innerText = original;
-          btn.style.color = '';
-        }, 1800);
+      document.querySelectorAll('.tab-btn').forEach((b) => {
+        b.classList.remove('active');
+        b.setAttribute('aria-selected', 'false');
       });
+      document.querySelectorAll('.tab-content').forEach((c) => c.classList.remove('active'));
+      btn.classList.add('active');
+      btn.setAttribute('aria-selected', 'true');
+      const panel = document.getElementById('tab-' + tabName);
+      if (panel) panel.classList.add('active');
     }
   </script>
 </body>

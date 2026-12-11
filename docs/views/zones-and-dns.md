@@ -15,5 +15,5 @@ The Zones & DNS view provides comprehensive control over all Cloudflare-hosted d
 - `e`: Edit selected DNS record target, TTL, or proxy status.
 - `d`: Delete record (guarded by confirmation dialog).
 - `i`: Open Zone Inspector (SSL configuration, Dev mode, Security level, Edge cache purge).
-- `x`: Export DNS records to standard RFC BIND format (`.zone`).
+- `Shift+E`: Export DNS records to standard RFC 1035 BIND format (`.zone`).
 - `/`: Live fuzzy filter records.
