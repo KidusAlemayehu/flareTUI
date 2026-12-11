@@ -794,10 +794,13 @@ kbd {
 }
 
 /* Responsive Breakpoints */
-@media (max-width: 960px) {
+@media (max-width: 1080px) {
   .install-grid {
     grid-template-columns: 1fr;
   }
+}
+
+@media (max-width: 960px) {
   .category-grid,
   .shortcuts-grid {
     grid-template-columns: 1fr;
