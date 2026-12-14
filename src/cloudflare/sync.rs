@@ -16,6 +16,26 @@ pub struct SyncReport {
     pub warning: Option<String>,
 }
 
+fn map_zones(cf_zones: &[crate::cloudflare::client::ZoneResult]) -> Vec<Zone> {
+    cf_zones
+        .iter()
+        .map(|z| Zone {
+            id: z.id.clone(),
+            name: z.name.clone(),
+            status: z.status.clone(),
+            plan: z
+                .plan
+                .as_ref()
+                .map(|p| p.name.clone())
+                .unwrap_or_else(|| "Free".to_string()),
+            created_on: z
+                .created_on
+                .clone()
+                .unwrap_or_else(|| "2024-01-01".to_string()),
+        })
+        .collect()
+}
+
 pub struct CloudflareSync;
 
 impl CloudflareSync {
@@ -34,27 +54,12 @@ impl CloudflareSync {
             warning: None,
         };
 
-        // 1. Sync Zones
+        // 1. Sync Zones (replace_zones upserts current zones and prunes removed ones)
         let cf_zones = client.get_zones().await?;
         report.zones_count = cf_zones.len();
+        db.replace_zones(&map_zones(&cf_zones))?;
 
         for z in &cf_zones {
-            let zone = Zone {
-                id: z.id.clone(),
-                name: z.name.clone(),
-                status: z.status.clone(),
-                plan: z
-                    .plan
-                    .as_ref()
-                    .map(|p| p.name.clone())
-                    .unwrap_or_else(|| "Free".to_string()),
-                created_on: z
-                    .created_on
-                    .clone()
-                    .unwrap_or_else(|| "2024-01-01".to_string()),
-            };
-            db.upsert_zone(&zone)?;
-
             // 2. Sync DNS records for zone
             match client.get_dns_records(&z.id).await {
                 Ok(cf_records) => {
@@ -316,23 +321,7 @@ impl CloudflareSync {
             0 => {
                 // Tab 0: Zones & active zone DNS records
                 let cf_zones = client.get_zones().await?;
-                for z in &cf_zones {
-                    let zone = Zone {
-                        id: z.id.clone(),
-                        name: z.name.clone(),
-                        status: z.status.clone(),
-                        plan: z
-                            .plan
-                            .as_ref()
-                            .map(|p| p.name.clone())
-                            .unwrap_or_else(|| "Free".to_string()),
-                        created_on: z
-                            .created_on
-                            .clone()
-                            .unwrap_or_else(|| "2024-01-01".to_string()),
-                    };
-                    db.upsert_zone(&zone)?;
-                }
+                db.replace_zones(&map_zones(&cf_zones))?;
 
                 let target_zone_id = active_zone_id
                     .map(|s| s.to_string())

@@ -362,6 +362,50 @@ impl CacheDb {
         Ok(())
     }
 
+    /// Upserts all current zones and prunes any cached zones (along with their
+    /// zone-scoped records) that are no longer present in `zones`.
+    pub fn replace_zones(&self, zones: &[Zone]) -> Result<()> {
+        let mut conn = self.conn.lock().unwrap();
+        let tx = conn.transaction()?;
+
+        let keep_ids: std::collections::HashSet<&str> =
+            zones.iter().map(|z| z.id.as_str()).collect();
+
+        let existing_ids: Vec<String> = {
+            let mut stmt = tx.prepare("SELECT id FROM zones")?;
+            let rows = stmt.query_map([], |row| row.get(0))?;
+            rows.collect::<std::result::Result<Vec<String>, _>>()?
+        };
+
+        for old_id in existing_ids {
+            if !keep_ids.contains(old_id.as_str()) {
+                tx.execute("DELETE FROM dns_records WHERE zone_id = ?1", params![&old_id])?;
+                tx.execute(
+                    "DELETE FROM security_events WHERE zone_id = ?1",
+                    params![&old_id],
+                )?;
+                tx.execute("DELETE FROM waf_rules WHERE zone_id = ?1", params![&old_id])?;
+                tx.execute("DELETE FROM zones WHERE id = ?1", params![&old_id])?;
+            }
+        }
+
+        for zone in zones {
+            tx.execute(
+                "INSERT INTO zones (id, name, status, plan, created_on)
+                 VALUES (?1, ?2, ?3, ?4, ?5)
+                 ON CONFLICT(id) DO UPDATE SET
+                 name = excluded.name,
+                 status = excluded.status,
+                 plan = excluded.plan,
+                 created_on = excluded.created_on",
+                params![zone.id, zone.name, zone.status, zone.plan, zone.created_on],
+            )?;
+        }
+
+        tx.commit()?;
+        Ok(())
+    }
+
     pub fn replace_zone_dns_records(&self, zone_id: &str, records: &[DnsRecord]) -> Result<()> {
         let mut conn = self.conn.lock().unwrap();
         let tx = conn.transaction()?;
@@ -1280,6 +1324,52 @@ mod tests {
         assert_eq!(loaded_rules[0].hostname, "app.example.com");
         assert_eq!(loaded_rules[0].service, "http://localhost:8080");
         assert_eq!(loaded_rules[1].service, "http_status:404");
+    }
+
+    #[test]
+    fn test_replace_zones_prunes_removed_zones() {
+        let db = CacheDb::open_in_memory().expect("open db");
+        let z1 = Zone {
+            id: "zone-keep".to_string(),
+            name: "keep.example.com".to_string(),
+            status: "active".to_string(),
+            plan: "Free".to_string(),
+            created_on: "2026-01-01".to_string(),
+        };
+        let z2 = Zone {
+            id: "zone-old".to_string(),
+            name: "old.example.com".to_string(),
+            status: "active".to_string(),
+            plan: "Free".to_string(),
+            created_on: "2026-01-01".to_string(),
+        };
+        db.upsert_zone(&z1).unwrap();
+        db.upsert_zone(&z2).unwrap();
+        db.replace_zone_dns_records(
+            "zone-old",
+            &[DnsRecord {
+                id: "rec-1".to_string(),
+                zone_id: "zone-old".to_string(),
+                record_type: "A".to_string(),
+                name: "old.example.com".to_string(),
+                content: "1.2.3.4".to_string(),
+                proxied: true,
+                ttl: 1,
+            }],
+        )
+        .unwrap();
+
+        let z1_updated = Zone {
+            status: "pending".to_string(),
+            ..z1
+        };
+        db.replace_zones(&[z1_updated]).unwrap();
+
+        let zones = db.get_zones().unwrap();
+        assert_eq!(zones.len(), 1);
+        assert_eq!(zones[0].id, "zone-keep");
+        assert_eq!(zones[0].status, "pending");
+        assert!(db.get_dns_records("zone-old").unwrap().is_empty());
     }
 
     #[test]

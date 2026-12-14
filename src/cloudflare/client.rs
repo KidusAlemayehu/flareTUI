@@ -4,10 +4,21 @@ use reqwest::Client;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Deserialize)]
+pub struct ResultInfo {
+    pub page: usize,
+    pub per_page: usize,
+    pub total_pages: usize,
+    #[serde(default)]
+    pub total_count: usize,
+}
+
+#[derive(Debug, Clone, Deserialize)]
 pub struct ApiResponse<T> {
     pub success: bool,
     pub errors: Vec<ApiError>,
     pub result: Option<T>,
+    #[serde(default)]
+    pub result_info: Option<ResultInfo>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -601,44 +612,65 @@ impl CloudflareClient {
             .ok_or_else(|| color_eyre::eyre::eyre!("User object missing in API response"))
     }
 
-    pub async fn get_zones(&self) -> Result<Vec<ZoneResult>> {
-        let url = format!("{}/zones?per_page=50", self.base_url);
-        let resp = self
-            .client
-            .get(&url)
-            .send()
-            .await?
-            .json::<ApiResponse<Vec<ZoneResult>>>()
-            .await?;
-        if !resp.success {
-            let msg = resp
-                .errors
-                .first()
-                .map(|e| e.message.clone())
-                .unwrap_or_else(|| "Failed to fetch zones".to_string());
-            color_eyre::eyre::bail!("{msg}");
+    async fn get_paginated<T: serde::de::DeserializeOwned>(
+        &self,
+        path: &str,
+        per_page: usize,
+        err_context: &str,
+    ) -> Result<Vec<T>> {
+        let mut all = Vec::new();
+        let mut page = 1usize;
+        let sep = if path.contains('?') { '&' } else { '?' };
+
+        loop {
+            let url = format!("{}{path}{sep}per_page={per_page}&page={page}", self.base_url);
+            let resp = self
+                .client
+                .get(&url)
+                .send()
+                .await?
+                .json::<ApiResponse<Vec<T>>>()
+                .await?;
+
+            if !resp.success {
+                let msg = resp
+                    .errors
+                    .first()
+                    .map(|e| e.message.clone())
+                    .unwrap_or_else(|| err_context.to_string());
+                color_eyre::eyre::bail!("{msg}");
+            }
+
+            let items = resp.result.unwrap_or_default();
+            let count = items.len();
+            all.extend(items);
+
+            let has_more = match resp.result_info {
+                Some(info) => info.page < info.total_pages,
+                None => count >= per_page,
+            };
+
+            if !has_more || count == 0 {
+                break;
+            }
+            page += 1;
         }
-        Ok(resp.result.unwrap_or_default())
+
+        Ok(all)
+    }
+
+    pub async fn get_zones(&self) -> Result<Vec<ZoneResult>> {
+        self.get_paginated("/zones", 50, "Failed to fetch zones")
+            .await
     }
 
     pub async fn get_dns_records(&self, zone_id: &str) -> Result<Vec<DnsRecordResult>> {
-        let url = format!("{}/zones/{zone_id}/dns_records?per_page=100", self.base_url);
-        let resp = self
-            .client
-            .get(&url)
-            .send()
-            .await?
-            .json::<ApiResponse<Vec<DnsRecordResult>>>()
-            .await?;
-        if !resp.success {
-            let msg = resp
-                .errors
-                .first()
-                .map(|e| e.message.clone())
-                .unwrap_or_else(|| "Failed to fetch DNS records".to_string());
-            color_eyre::eyre::bail!("{msg}");
-        }
-        Ok(resp.result.unwrap_or_default())
+        self.get_paginated(
+            &format!("/zones/{zone_id}/dns_records"),
+            100,
+            "Failed to fetch DNS records",
+        )
+        .await
     }
 
     pub async fn toggle_dns_proxy(
